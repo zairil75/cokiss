@@ -60,6 +60,19 @@ h3{font-weight:900;font-size:22px;letter-spacing:-.02em;line-height:1.15}
 .copy{max-width:640px;display:grid;gap:22px;justify-items:start}
 .flat{display:none}
 
+/* doodles: one shade away from the colour they sit on */
+.sprite{position:absolute;width:0;height:0}
+.doodles{position:absolute;inset:0;overflow:clip;pointer-events:none;color:#ffd3a3}
+.doodles svg{position:absolute;aspect-ratio:1;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.bite .doodles,.faq .doodles{color:#f8cf93}
+.break .doodles,.how .doodles{color:#ffb768}
+.share .doodles{color:#b15c25}
+.dip .doodles,footer .doodles{color:#5f2f1d}
+.page>*{position:relative;isolation:isolate}
+.page>*>.doodles{z-index:-1}
+.hero .doodles svg,.page .doodles svg{animation:wobble 1.7s steps(1) infinite;animation-delay:calc(var(--n)*-.31s)}
+@keyframes wobble{0%{rotate:0deg}50%{rotate:5deg}}
+
 /* stills of the opening cookies: they drop in at once, then hand over to the 3D ones (same places as L.hero in motion.js) */
 .stills{position:absolute;inset:0;z-index:1;pointer-events:none;container-type:inline-size}
 .stills img{--r:min(17.2vh,12.5cqw);--r:min(17.2svh,12.5cqw);--y:0;position:absolute;left:61%;top:50vh;top:50svh;width:calc(var(--r)*2.24);height:auto;margin:calc(var(--r)*-1.12) 0 0 calc(var(--r)*-1.12);translate:0 calc(var(--r)*var(--y));opacity:0}

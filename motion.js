@@ -36,13 +36,15 @@
   // ---------- 3D set-up ----------
   let R;
   const canvas = $('stage'); performance.mark('cokiss-start');
+  const flatOnly = () => { root.classList.add('no3d'); measure(); $('steps').querySelectorAll('span').forEach(s => s.classList.add('on')); };
   try { if (!window.THREE || !window.COOKIES) throw 0; R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); }
-  catch { root.classList.add('no3d'); measure(); $('steps').querySelectorAll('span').forEach(s => s.classList.add('on')); return; }
+  catch { return flatOnly(); }
+  if (!R.capabilities.isWebGL2) return flatOnly();
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 1, 60), D = 5 / Math.tan(14 * Math.PI / 180);
   cam.position.z = D;
-  scene.add(new T.HemisphereLight(0xffffff, 0xffdcb0, 2.1));
-  const key = new T.DirectionalLight(0xfff4e2, 2.3); key.position.set(-5, 7, 9); scene.add(key);
+  scene.add(new T.HemisphereLight(0xfff8ee, 0xe0a86a, 1.75));
+  const key = new T.DirectionalLight(0xfff1dc, 2.45); key.position.set(-6, 7.5, 7); scene.add(key);
   const rim = new T.DirectionalLight(0xffc98a, 1.1); rim.position.set(6, -3, -4); scene.add(rim);
 
   // ---------- small maths ----------
@@ -56,67 +58,103 @@
   // height after t seconds, bouncing on a floor
   const G = 15, drop = (y, vy, t, floor, e = .36) => { for (let i = 0; i < 5; i++) { const h = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * (y - floor)))) / G; if (t < h) return y + vy * t - G * t * t / 2; t -= h; y = floor; vy = (G * h - vy) * e; if (vy < .35) return floor; } return floor; };
 
-  // fine baked grain, tinted by vertex colours (undersides and broken edges)
-  const grain = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#d6d6d6'; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2600; i++) { const r = rnd(.6, 4.2), v = rnd() < .5 ? rnd(236, 255) : rnd(120, 190); g.fillStyle = `rgba(${v},${v},${v},${rnd(.25, .7)})`; const x = rnd(0, 256), y = rnd(0, 256); for (const [a, b] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) { g.beginPath(); g.ellipse(x + a, y + b, r, r * rnd(.5, 1), rnd(0, 3), 0, 7); g.fill(); } }
-    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t; })();
+  // ---------- cookies: outline and chips measured from the product photos, surface worked out on the graphics card ----------
+  const SK = window.COOKIE_SKIN, small = Math.min(screen.width, screen.height) < 700;
+  const DICE = { value: (() => { const d = new Uint8Array(32 ** 3 * 4); for (let i = 0; i < d.length; i++) d[i] = rnd(0, 256); const x = new T.Data3DTexture(d, 32, 32, 32); x.needsUpdate = true; return x; })() };   // a block of fixed random numbers the shaders look up
+  const env = (() => { const s = new T.Scene(); s.background = new T.Color(.2, .16, .12); // a little photo studio for the reflections
+    for (const [c, k, x, y, z, w, h] of [[0xfff6e8, 9, -5, 6, 5, 5, 3.4], [0xffffff, 5, 6, 3, 4, 1.2, 5], [0xffc48a, 2, 0, -6, 3, 9, 3], [0xffe2c0, 3, 0, 5, -5, 8, 2]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }
+    const g = new T.PMREMGenerator(R), e = g.fromScene(s, .015).texture; g.dispose(); return e; })();
+  // broken edges, undersides and crumbs: porous crumb drawn per pixel
+  const crumbly = (m, f, bump, choc) => { m.onBeforeCompile = s => { s.uniforms.DICE = DICE;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;varying mat3 vCM;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCP=position*${f.toFixed(2)};vCM=mat3(modelViewMatrix);\n#ifdef USE_INSTANCING\nvCP+=vec3(float(gl_InstanceID)*1.73);vCM=vCM*mat3(instanceMatrix);\n#endif`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vCP;varying mat3 vCM;float cCh;${SK.noise}
+vec3 crumb(vec3 p){vec3 a=vor(p),b=vor(p*2.3+5.);float o=smoothstep(.38,.14,a.x)*step(.56,a.z),c=${choc ? 'smoothstep(.76,.785,ns(p*.33+9.)+.05*ns(p*1.7))' : '0.'};return vec3((.6-a.x+.45*(.6-b.x)-1.1*o)*(1.-.85*c),o,c);}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 cb=crumb(vCP);cCh=cb.z;diffuseColor.rgb*=(.74+.5*ns(vCP*.45+2.))*(1.-.6*cb.y)*(.86+.42*cb.x)*(.86+.28*ns(vCP*3.1));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.018,.009),cb.z);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.42,cCh);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{const float e=.09;vec3 g=vec3(crumb(vCP+vec3(e,0,0)).x,crumb(vCP+vec3(0,e,0)).x,crumb(vCP+vec3(0,0,e)).x)-cb.x;g=vCM*(g/e);g/=length(vCM[0]);normal=normalize(normal-${bump.toFixed(2)}*(g-dot(g,normal)*normal));}`); };
+    m.customProgramCacheKey = () => ['crumb', f, bump, choc].join(); return m; };
+  const kinds = COOKIES.map(c => ({ chips: c.chips, edge: a => { const n = c.o.length, u = ((-a / (Math.PI * 2)) % 1 + 1) % 1 * n, i = u | 0, f = u - i, [p, q, r, s] = [-1, 0, 1, 2].map(d => c.o[(i + d + n) % n]); return q + .5 * f * (r - p + f * (2 * p - 5 * q + 4 * r - s + f * (3 * (q - r) + s - p))); } }));
+  const crust = crumbly(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, envMap: env, envMapIntensity: .35 }), 24, .5);
+  const inside = crumbly(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide, envMap: env, envMapIntensity: .35 }), 19, .62, true);
+  const choco = new T.MeshStandardMaterial({ color: 0x3a1c11, roughness: .4, envMap: env, envMapIntensity: .95 });
+  choco.onBeforeCompile = s => { s.uniforms.DICE = DICE; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;' + SK.noise).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{float a=fbm(vCP*9.),b=fbm(vCP*34.);roughnessFactor=clamp(.2+.3*a+.08*b,.2,.9);diffuseColor.rgb*=.78+.3*a+.16*b;}'); };
+  choco.customProgramCacheKey = () => 'choco';
 
-  // ---------- cookies: geometry from the photo outline, texture from the photo ----------
-  const pic = src => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = src; });
-  const kinds = await Promise.all(COOKIES.map(async c => {
-    const [m, h] = await Promise.all([pic(c.map), pic(c.h)]);
-    const map = new T.Texture(m); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
-    const cv = document.createElement('canvas'); cv.width = cv.height = h.width; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(h, 0, 0);
-    const d = g.getImageData(0, 0, h.width, h.width).data, n = h.width;
-    const chip = (x, y) => { const X = clamp(Math.round((.5 + x * .46) * n), 0, n - 1), Y = clamp(Math.round((.5 - y * .46) * n), 0, n - 1); return d[(Y * n + X) * 4] / 255; };
-    const edge = a => { const u = ((-a / (Math.PI * 2)) % 1 + 1) % 1 * c.o.length, i = u | 0; return lerp(c.o[i], c.o[(i + 1) % c.o.length], u - i); };
-    return { chip, edge, mats: [
-      new T.MeshStandardMaterial({ map, vertexColors: true, roughness: .82 }),
-      new T.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: .95 }),
-      new T.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 3, vertexColors: true, roughness: 1, side: T.DoubleSide })] };
-  }));
-
-  const THICK = .2, NR = 44, NS = 128, id = (i, j) => i * NS + (j % NS), F = [];
+  const THICK = .2, NT = small ? 38 : 50, NR = NT + 7, NS = small ? 128 : 160, id = (i, j) => i * NS + (j % NS), F = [];
   for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1); if (i) F.push([a, b, d]); F.push([b, c, d]); }
   const near = new Map(); F.forEach((f, n) => { for (let e = 0; e < 3; e++) near.set(f[e] * 1e5 + f[(e + 1) % 3], n); });
   const NVX = (NR + 1) * NS, shells = [];
-  // the full skin of one cookie: domed top wearing the photo, flat browned base
+  // the skin of one cookie. Side view, centre to rim: over the dome, round the edge, tucked under; the base closes it
+  const dome = t => .29 * Math.sqrt(Math.max(0, 1 - t ** 3.4)), under = t => -THICK * Math.sqrt(Math.max(0, 1 - t ** 9));
+  const lump = (k, x, y, t) => ((noise(x * 3.1 + k * 7.3, y * 3.1) - .5) * .085 + (noise(x * 7 + k * 7.3, y * 7) - .5) * .04) * (1 - Math.min(1, t) ** 6);
+  const side = Array.from({ length: NR + 1 }, (_, i) => { if (i <= NT) { const t = Math.sin(i / NT * Math.PI / 2); return [t, dome(t)]; } const t = 1 - .1 * ((i - NT) / (NR - NT)) ** 2; return [t, under(t)]; });
+  const arc = side.map(() => 0); for (let i = 1; i <= NR; i++) arc[i] = arc[i - 1] + Math.hypot(side[i][0] - side[i - 1][0], side[i][1] - side[i - 1][1]);
   function shell(kind) {
     if (shells[kind]) return shells[kind];
-    const K = kinds[kind], P = new Float32Array(NVX * 3), Q = new Float32Array(NVX * 3), UV = new Float32Array(NVX * 2), UB = new Float32Array(NVX * 2), CF = new Float32Array(NVX * 3), CB = new Float32Array(NVX * 3);
-    for (let j = 0; j < NS; j++) { const a = j / NS * Math.PI * 2, ed = K.edge(a) * .985, ca = Math.cos(a), sa = Math.sin(a); let arc = 0, pz = 0, pt = 0;
-      for (let i = 0; i <= NR; i++) { const n = id(i, j), t = Math.sin(i / NR * Math.PI / 2), r = t * ed, x = ca * r, y = sa * r, dome = .29 * Math.sqrt(Math.max(0, 1 - t ** 3.4));
-        if (t > .86) arc += Math.hypot(t - Math.max(pt, .86), dome - pz); pz = dome; pt = t;
-        // down the side the photo folds back and forth, so the crust never smears
-        const z = arc % .16, ur = (t <= .86 ? t : .86 + (z < .08 ? z : .16 - z)) * ed;
-        P.set([x, y, dome + (noise(x * 5 + 9, y * 5) - .5) * .05 * (1 - t ** 6) + (t < .84 ? K.chip(x, y) * .045 : 0)], n * 3);
-        Q.set([x, y, -THICK * Math.sqrt(Math.max(0, 1 - t ** 9)) + (noise(x * 7, y * 7 + 5) - .5) * .02 * (1 - t ** 8)], n * 3);
-        UV.set([.5 + ca * ur * .46, .5 + sa * ur * .46], n * 2); UB.set([x * .9, y * .9], n * 2);
-        const ao = lerp(1.06, .7, ease(span(t, .84, 1))), b = .7 + noise(x * 6, y * 6, 3) * .45; CF.set([ao, ao * .97, ao * .93], n * 3); CB.set([.5 * b, .235 * b, .075 * b], n * 3); } }
+    const K = kinds[kind], P = new Float32Array(NVX * 3), Q = new Float32Array(NVX * 3), UV = new Float32Array(NVX * 2), CB = new Float32Array(NVX * 3), o = kind * 7.3;
+    for (let j = 0; j < NS; j++) { const a = j / NS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), ed = K.edge(a) * .985;
+      for (let i = 0; i <= NR; i++) { const n = id(i, j), [t, z] = side[i], x = ca * t * ed, y = sa * t * ed, k = 1 + (i > NT * .8 ? (noise(x * 6 + o, y * 6, z * 6) - .5) * .022 : 0), b = Math.min(t, 1) * .9;
+        P.set([x * k, y * k, z + lump(kind, x, y, t)], n * 3);
+        if (i <= NT) Q.set([ca * b * ed, sa * b * ed, under(b)], n * 3); else { Q[n * 3] = Q[id(NT, j) * 3]; Q[n * 3 + 1] = Q[id(NT, j) * 3 + 1]; Q[n * 3 + 2] = under(.9); }
+        const u = arc[i] / arc[NR] * .492; UV.set([.5 + ca * u, .5 + sa * u], n * 2); const g = .8 + noise(x * 6, y * 6, 3) * .4; CB.set([.42 * g, .165 * g, .042 * g], n * 3); } }
     const norm = (S, flip) => { const N = new Float32Array(S.length);
       for (const [a, b, c] of F) { const ax = S[a * 3], ay = S[a * 3 + 1], az = S[a * 3 + 2], ux = S[b * 3] - ax, uy = S[b * 3 + 1] - ay, uz = S[b * 3 + 2] - az, vx = S[c * 3] - ax, vy = S[c * 3 + 1] - ay, vz = S[c * 3 + 2] - az, k = flip ? -1 : 1, nx = (uy * vz - uz * vy) * k, ny = (uz * vx - ux * vz) * k, nz = (ux * vy - uy * vx) * k; for (const v of [a, b, c]) { N[v * 3] += nx; N[v * 3 + 1] += ny; N[v * 3 + 2] += nz; } }
       for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < NS; j++) s += N[j * 3 + k]; for (let j = 0; j < NS; j++) N[j * 3 + k] = s; }
-      for (let j = 0; j < NS; j++) { const o = id(NR, j) * 3, l = Math.hypot(S[o], S[o + 1]), q = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; N[o] = N[o] / q + S[o] / l; N[o + 1] = N[o + 1] / q + S[o + 1] / l; N[o + 2] /= q; }
-      for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+      for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]); if (l < 1e-9) { N[i + 2] = flip ? -1 : 1; continue; } N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
       return N; };
-    return shells[kind] = { P, Q, UV, UB, CF, CB, NF: norm(P), NB: norm(Q, true) };
+    return shells[kind] = { P, Q, UV, CB, NF: norm(P), NB: norm(Q, true) };
+  }
+  // paint a cookie's skin: heights first, then colour and facing from them
+  const flatCam = new T.Camera(), pass = src => new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, depthTest: false, depthWrite: false, uniforms: { grow: { value: 1 }, seed: { value: 0 }, H: { value: null }, DICE, chip: { value: Array.from({ length: 14 }, () => new T.Vector4()) }, turn: { value: new Float32Array(14) } },
+    vertexShader: 'uniform float grow;out vec3 P;out vec3 N;void main(){P=position;N=normal;gl_Position=vec4((uv*2.-1.)*grow,0.,1.);}', fragmentShader: SK.noise + src });
+  const passes = [SK.height, SK.colour, SK.facing].map(pass);
+  const ready = async (s, lit = null) => { try { await R.compileAsync(s, cam, lit); } catch {} };   // shaders build in the background, so the page never freezes
+  const paint = async () => { const flat = new T.Scene(), sheet = new T.Mesh(new T.BufferGeometry()), warm = new T.Scene(), dot = new T.WebGLRenderTarget(1, 1); sheet.frustumCulled = false; flat.add(sheet);
+    { const mats = new T.Scene(); for (const m of [crust, inside, choco]) mats.add(new T.Mesh(sheet.geometry, m)); ready(mats, scene); }
+    passes.forEach(m => warm.add(new T.Mesh(sheet.geometry, m))); R.setRenderTarget(dot); const built = ready(warm); R.setRenderTarget(null); await built; dot.dispose();
+    kinds.forEach((K, k) => { const { P, NF, UV } = shell(k), px = (small ? [1024, 768, 1024, 768] : [2048, 1536, 1536, 1536])[k], g = sheet.geometry = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(NF, 3)); g.setAttribute('uv', new T.BufferAttribute(UV, 2)); g.setIndex(F.flat());
+      const target = (mip, colorSpace) => new T.WebGLRenderTarget(px, px, { depthBuffer: false, generateMipmaps: mip, minFilter: mip ? T.LinearMipmapLinearFilter : T.NearestFilter, magFilter: mip ? T.LinearFilter : T.NearestFilter, colorSpace, anisotropy: 8 });
+      const H = target(false, T.NoColorSpace); K.skin ||= [target(true, T.SRGBColorSpace), target(true, T.NoColorSpace)];
+      passes.forEach((m, i) => { const u = m.uniforms; u.seed.value = 11 + k * 17; u.H.value = i ? H.texture : null; u.chip.value.forEach((v, n) => { const c = K.chips[n]; v.set(...(c ? c.slice(0, 4) : [0, 0, 0, 0])); u.turn.value[n] = c ? c[4] : 0; });
+        sheet.material = m; R.setRenderTarget(i ? K.skin[i - 1] : H); R.clear(); for (const grow of [1.014, 1]) { u.grow.value = grow; R.autoClear = false; R.render(flat, flatCam); } R.autoClear = true; });
+      R.setRenderTarget(null); H.dispose(); g.dispose(); }); };
+  await paint(); canvas.addEventListener('webglcontextrestored', paint);
+  { const dot = new Uint8Array(4), k = kinds[0].skin[0]; R.readRenderTargetPixels(k, k.width / 2, k.height / 2, 1, 1, dot); if (!dot[0]) return flatOnly(); }   // the surface did not draw: keep the still pictures
+  kinds.forEach(K => { K.mats = [new T.MeshStandardMaterial({ map: K.skin[0].texture, normalMap: K.skin[1].texture, normalMapType: T.ObjectSpaceNormalMap, roughness: .92, envMap: env, envMapIntensity: .4 }), crust, inside, choco]; });
+  // one chocolate chip, pressed into the dough at x, y
+  function chip([x, y, a, b, turn], k) {
+    const U = 26, W = 10, q = Math.hypot(x, y) / (kinds[k].edge(Math.atan2(y, x)) * .985), z = dome(q) + lump(k, x, y, q), d = (dome(Math.max(0, q - .02)) - dome(Math.min(.995, q + .02))) / .04, l = Math.hypot(x, y) || 1;
+    const N = V(x / l * d, y / l * d, 1).normalize(), X = V(Math.cos(turn), Math.sin(turn), 0); X.addScaledVector(N, -X.dot(N)).normalize(); const Y = V().crossVectors(N, X), H = Math.min(a, b), s = x * 31 + y * 17, pos = [], ix = [];
+    for (let v = 0; v <= W; v++) for (let u = 0; u < U; u++) { const w = v / W * Math.PI / 2, g = u / U * Math.PI * 2, c = Math.cos(w) ** .85, bump = 1 + (noise(Math.cos(g) * 1.2 + s, Math.sin(g) * 1.2, v * .2) - .5) * .3, h = H * (.56 * Math.sin(w) ** .9 + .09 * (1 - c) ** 2) - H * .1 + (noise(Math.cos(g) * c * 1.7 + s, Math.sin(g) * c * 1.7, 7) - .5) * H * .3 * Math.sin(w);
+      const p = V(x, y, z).addScaledVector(X, Math.cos(g) * a * c * bump + H * .1 * Math.sin(w)).addScaledVector(Y, Math.sin(g) * b * c * bump).addScaledVector(N, h); pos.push(p.x, p.y, p.z);
+      if (v < W) { const A = v * U + u, B = v * U + (u + 1) % U; ix.push(A, B, A + U, B, B + U, A + U); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); const nor = g.attributes.normal.array; for (let u = 0; u < U; u++) nor.set([N.x, N.y, N.z], (W * U + u) * 3); return { pos, nor, ix };
   }
   // cellOf(x,y) gives a piece number; each piece becomes its own mesh with a crumbly wall
   function bake(kind, cellOf, centred) {
-    const { P, Q, UV, UB, CF, CB, NF, NB } = shell(kind);
+    const S = shell(kind), { CB, NF, NB } = S;
+    const { P, Q, UV } = cellOf ? { P: S.P.slice(), Q: S.Q.slice(), UV: S.UV.slice() } : S;
     const cell = F.map(([a, b, c]) => cellOf ? cellOf((P[a * 3] + P[b * 3] + P[c * 3]) / 3, (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3) : 0);
+    if (cellOf) { const rim = new Map(), link = (a, b) => { rim.has(a) || rim.set(a, new Set()); rim.get(a).add(b); };
+      F.forEach((f, q) => { for (let e = 0; e < 3; e++) { const a = f[e], b = f[(e + 1) % 3], o = near.get(b * 1e5 + a); if (o !== undefined && cell[o] !== cell[q]) { link(a, b); link(b, a); } } });
+      for (let r = 0; r < 4; r++) { const to = []; for (const [v, ns] of rim) { if (v < NS || v >= NT * NS || ns.size !== 2) continue; let x = 0, y = 0; for (const u of ns) { x += P[u * 3] / 2; y += P[u * 3 + 1] / 2; } to.push([v, (x + P[v * 3]) / 2, (y + P[v * 3 + 1]) / 2]); }
+        for (const [v, x, y] of to) { const k = Math.hypot(x, y) / (Math.hypot(P[v * 3], P[v * 3 + 1]) || 1), i = v / NS | 0, dt = side[i][0] * (k - 1), s = dt > 0 ? (arc[i + 1] - arc[i]) / (side[i + 1][0] - side[i][0] || 1) : (arc[i] - arc[i - 1]) / (side[i][0] - side[i - 1][0] || 1), u = Math.hypot(UV[v * 2] - .5, UV[v * 2 + 1] - .5) + dt * s / arc[NR] * .492, l = Math.hypot(x, y) || 1;
+          Q[v * 3] += (x - P[v * 3]) * .9; Q[v * 3 + 1] += (y - P[v * 3 + 1]) * .9; P[v * 3 + 2] += dome(clamp(side[i][0] + dt)) - side[i][1]; P[v * 3] = x; P[v * 3 + 1] = y; UV[v * 2] = .5 + x / l * u; UV[v * 2 + 1] = .5 + y / l * u; } } }
     return [...new Set(cell)].sort((a, b) => a - b).map(c => {
-      const pos = [], nor = [], uv = [], col = [], ix = [[], [], []], mapF = new Map(), mapB = new Map(); let n = 0;
-      const skin = (v, m, S, N, U, C) => { let k = m.get(v); if (k === undefined) { k = n++; m.set(v, k); for (let i = 0; i < 3; i++) { pos.push(S[v * 3 + i]); nor.push(N[v * 3 + i]); col.push(C[v * 3 + i]); } uv.push(U[v * 2], U[v * 2 + 1]); } return k; };
-      F.forEach((f, q) => { if (cell[q] !== c) return; for (const v of f) ix[0].push(skin(v, mapF, P, NF, UV, CF)); for (const v of [f[0], f[2], f[1]]) ix[1].push(skin(v, mapB, Q, NB, UB, CB)); });
+      const pos = [], nor = [], uv = [], col = [], ix = [[], [], [], []], mapF = new Map(), mapB = new Map(); let n = 0;
+      const skin = (v, m, S, N, C) => { let k = m.get(v); if (k === undefined) { k = n++; m.set(v, k); for (let i = 0; i < 3; i++) { pos.push(S[v * 3 + i]); nor.push(N[v * 3 + i]); col.push(C ? C[v * 3 + i] : 1); } uv.push(UV[v * 2], UV[v * 2 + 1]); } return k; };
+      F.forEach((f, q) => { if (cell[q] !== c) return; for (const v of f) ix[0].push(skin(v, mapF, P, NF)); for (const v of [f[0], f[2], f[1]]) ix[1].push(skin(v, mapB, Q, NB, CB)); });
       if (cellOf) { let mx = 0, my = 0; for (const v of mapF.keys()) { mx += P[v * 3] / mapF.size; my += P[v * 3 + 1] / mapF.size; }
         F.forEach((f, q) => { if (cell[q] !== c) return; for (let e = 0; e < 3; e++) { const a = f[e], b = f[(e + 1) % 3], o = near.get(b * 1e5 + a); if (o === undefined || cell[o] === c) continue;
-          const LV = 7, dx = P[b * 3] - P[a * 3], dy = P[b * 3 + 1] - P[a * 3 + 1], l = Math.hypot(dx, dy) || 1, flat = Math.abs(dx) > Math.abs(dy), n0 = n;
-          for (const v of [a, b]) for (let k = 0; k <= LV; k++) { const t = k / LV, x = P[v * 3], y = P[v * 3 + 1], z = lerp(P[v * 3 + 2], Q[v * 3 + 2], t), w = k && k < LV ? .1 : 0, ox = x - mx, oy = y - my, ol = Math.hypot(ox, oy) || 1;
-            const nx = dy / l * .45 + ox / ol * .7, ny = -dx / l * .45 + oy / ol * .7, nz = (noise(x * 16, y * 16, z * 16 + 5) - .5) * 1.1, nl = Math.hypot(nx, ny, nz) || 1;
-            pos.push(x + (noise(x * 12, y * 12, z * 12 + 3) - .5) * w, y + (noise(x * 12 + 7, y * 12, z * 12) - .5) * w, z); nor.push(nx / nl, ny / nl, nz / nl); uv.push((flat ? x : y) * 1.1, z * 1.1 + (flat ? 0 : .5));
-            const chip = noise(x * 3.6 + 40, y * 3.6, z * 3.6 + 8) > .71, g = .82 + noise(x * 9, y * 9, z * 9) * .4, rimd = lerp(.66, 1, ease(span(Math.min(t, 1 - t), 0, .22))); col.push(...(chip ? [.1 * g, .03 * g, .014 * g] : [.86 * g * rimd, .56 * g * rimd ** 1.3, .25 * g * rimd ** 1.6])); n++; }
+          const LV = 7, dx = P[b * 3] - P[a * 3], dy = P[b * 3 + 1] - P[a * 3 + 1], l = Math.hypot(dx, dy) || 1, n0 = n;
+          for (const v of [a, b]) for (let k = 0; k <= LV; k++) { const t = k / LV, x = P[v * 3], y = P[v * 3 + 1], z = lerp(P[v * 3 + 2], Q[v * 3 + 2], t), w = k && k < LV ? (v >= NT * .72 * NS ? .02 : k === 1 || k === LV - 1 ? .04 : .1) : 0, ox = x - mx, oy = y - my, ol = Math.hypot(ox, oy) || 1;
+            const nx = dy / l * .45 + ox / ol * .7, ny = -dx / l * .45 + oy / ol * .7, nz = (noise(x * 9, y * 9, z * 9 + 5) - .5) * .8, nl = Math.hypot(nx, ny, nz) || 1;
+            pos.push(x + (noise(x * 12, y * 12, z * 12 + 3) - .5) * w, y + (noise(x * 12 + 7, y * 12, z * 12) - .5) * w, z); nor.push(nx / nl, ny / nl, nz / nl); uv.push(0, 0);
+            const g = .9 + noise(x * 5, y * 5, z * 5) * .25, e = lerp(.5, 1, ease(span(Math.min(t * 1.6, (1 - t) * 1.6), 0, .3))); col.push(.88 * g * e, .55 * g * e ** 1.35, .235 * g * e ** 1.8); n++; }
           for (let k = 0; k < LV; k++) { const A = n0 + k, B = A + LV + 1; ix[2].push(A, A + 1, B, B, A + 1, B + 1); } } }); }
+      for (const q of kinds[kind].chips) if (!cellOf || cellOf(q[0], q[1]) === c) { const h = chip(q, kind); for (const v of h.ix) ix[3].push(v + n); for (let i = 0; i < h.pos.length; i += 3) { pos.push(h.pos[i], h.pos[i + 1], h.pos[i + 2]); nor.push(h.nor[i], h.nor[i + 1], h.nor[i + 2]); uv.push(0, 0); col.push(1, 1, 1); n++; } }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
       geo.setIndex(ix.flat()); let s = 0; ix.forEach((x, i) => { if (x.length) geo.addGroup(s, x.length, i); s += x.length; });
       geo.computeBoundingBox(); const mid = geo.boundingBox.getCenter(V()); if (centred) geo.translate(-mid.x, -mid.y, -mid.z);
@@ -138,9 +176,9 @@
 
   // crumbs and chocolate chips
   const M = new T.Matrix4(), Qn = new T.Quaternion(), E = new T.Euler(), S3 = V(), P3 = V(), Cq = new T.Color();
-  const crumbGeo = new T.IcosahedronGeometry(1, 1); { const p = crumbGeo.attributes.position; for (let i = 0; i < p.count; i++) { const k = .7 + noise(p.getX(i) * 2.3 + 5, p.getY(i) * 2.3, p.getZ(i) * 2.3) * .6; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .8, p.getZ(i) * k); } crumbGeo.computeVertexNormals(); }
-  const chipGeo = new T.LatheGeometry([[0, 1.25], [.12, 1.02], [.3, .72], [.62, .4], [.92, .08], [1, -.2], [.9, -.42], [0, -.5]].map(p => new T.Vector2(...p)).reverse(), 16);
-  const crumbMat = new T.MeshStandardMaterial({ roughness: 1 }), chipMat = new T.MeshStandardMaterial({ color: 0x4a200f, roughness: .34 });
+  const crumbGeo = new T.SphereGeometry(1, 14, 10); { const p = crumbGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .55 + noise(x * 1.5 + 5, y * 1.5, z * 1.5) * .6 + noise(x * 4 + 5, y * 4, z * 4) * .3; p.setXYZ(i, x * k, y * k * .8, z * k); } crumbGeo.computeVertexNormals(); }
+  const chipGeo = new T.LatheGeometry([[0, 1.25], [.12, 1.02], [.3, .72], [.62, .4], [.92, .08], [1, -.2], [.9, -.42], [0, -.5]].map(p => new T.Vector2(...p)).reverse(), 24);
+  const crumbMat = crumbly(new T.MeshStandardMaterial({ roughness: 1, envMap: env, envMapIntensity: .35 }), 1.7, .5), chipMat = choco;
   function burst(parent, n, chips, make) {
     const list = [crumbGeo, chipGeo].map((g, k) => { const c = k ? chips : n, m = new T.InstancedMesh(g, k ? chipMat : crumbMat, c); m.frustumCulled = false; parent.add(m);
       const ps = Array.from({ length: c }, (_, i) => { if (!k) m.setColorAt(i, Cq.setRGB(...[[.72, .4, .13], [.8, .52, .22], [.5, .23, .06], [.62, .32, .09]][i % 4])); return { ...make(k), w: V(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), size: k ? rnd(.09, .14) : rnd(.025, .085) * (i % 7 ? 1 : 1.7) }; });
@@ -173,10 +211,11 @@
   const five = [0, 1, 2, 3, 1].map(k => cookie(k, gC));
   // dip: cookie materials with a milk line
   const milk = { uDown: { value: V(0, -1, 0) }, uLevel: { value: .1 }, uMilk: { value: 0 } };
-  const wetMats = kinds[0].mats.map(m => { const c = m.clone(); c.onBeforeCompile = s => { Object.assign(s.uniforms, milk);
+  const wetMats = kinds[0].mats.map(m => { const c = m.clone(); c.customProgramCacheKey = () => 'milk' + (m === choco) + m.customProgramCacheKey(); c.onBeforeCompile = s => { m.onBeforeCompile(s); Object.assign(s.uniforms, milk);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;uniform vec3 uDown;uniform float uLevel,uMilk;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat ml=dot(vLP,uDown),ed=uLevel+.045*sin(vLP.x*8.+vLP.y*5.)+.02*sin(vLP.y*21.+vLP.x*13.);float mk=smoothstep(ed-.015,ed+.03,ml)*uMilk;float wt=smoothstep(ed-.22,ed,ml)*uMilk;diffuseColor.rgb*=mix(1.,.66,wt*(1.-mk));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.97,.93,.86),mk*.86);'); }; return c; });
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat ml=dot(vLP,uDown),ed=uLevel+.045*sin(vLP.x*8.+vLP.y*5.)+.02*sin(vLP.y*21.+vLP.x*13.);float mk=smoothstep(ed-.015,ed+.03,ml)*uMilk;float wt=smoothstep(ed-.22,ed,ml)*uMilk;diffuseColor.rgb*=mix(1.,.66,wt*(1.-mk));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.9,.82),mk*.93);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal)*faceDirection,mk*.82));').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.38,max(mk,wt*.6));'); }; return c; });
   const dunk = biteable(0, gD, wetMats);
   const dunkCrumbs = burst(gD, 26, 3, spray(.5, -.2));
   // glass of milk
@@ -323,6 +362,7 @@
   }
   const Cq0 = new T.Quaternion(), S0 = V();
   new ResizeObserver(size).observe(document.body);
+  await ready(scene);
   root.classList.add('ready'); performance.mark('cokiss-ready');
   requestAnimationFrame(frame);
 })();
