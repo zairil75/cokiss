@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/cookie-1.webp" type="image/webp">
 <link rel="preload" href="assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <a class="skip" href="#packs">Skip to the packs</a>
@@ -48,7 +48,11 @@
       <p>The one cookie we sell. Every pack is checked, sealed and stickered by students.</p>
     </aside>
   </div>
-  <img class="flat" src="assets/cookie-1.webp" alt="">
+  <div class="stills" aria-hidden="true">
+    <picture><source media="(max-width:860px),(max-aspect-ratio:9/10)" srcset="assets/hero-1-phone.webp"><img class="s1" src="assets/hero-1.webp" width="560" height="560" alt="" fetchpriority="high" onload="this.classList.add('in')"></picture>
+    <img class="s2" src="assets/hero-2.webp" width="560" height="560" alt="" fetchpriority="high" onload="this.classList.add('in')">
+    <img class="s3" src="assets/hero-3.webp" width="560" height="560" alt="" fetchpriority="high" onload="this.classList.add('in')">
+  </div>
 </section>
 
 <section class="scene bite" data-scene="bite" data-tone="dark">
@@ -61,7 +65,7 @@
       <p class="btns"><button class="btn solid" type="button" data-add="bite">Add a Bite pack</button></p>
     </div>
   </div>
-  <img class="flat" src="assets/cookie-2.webp" alt="">
+  <img class="flat" src="assets/cookie-2.webp" alt="" loading="lazy">
 </section>
 
 <section class="scene break" data-scene="break" data-tone="dark">
@@ -74,7 +78,7 @@
       <p class="btns"><button class="btn solid" type="button" data-add="break">Add a Break pack</button></p>
     </div>
   </div>
-  <img class="flat" src="assets/cookie-3.webp" alt="">
+  <img class="flat" src="assets/cookie-3.webp" alt="" loading="lazy">
 </section>
 
 <section class="scene share" data-scene="share" data-tone="light">
@@ -87,7 +91,7 @@
       <p class="btns"><button class="btn solid" type="button" data-add="share">Add a Share pack</button></p>
     </div>
   </div>
-  <img class="flat" src="assets/cookie-4.webp" alt="">
+  <img class="flat" src="assets/cookie-4.webp" alt="" loading="lazy">
 </section>
 
 <section class="scene dip" data-scene="dip" data-tone="light">
@@ -202,6 +206,6 @@
 <script src="assets/three.min.js"></script>
 <script src="assets/cookies.js"></script>
 <script src="order.js"></script>
-<script src="motion.js"></script>
+<script src="motion.js?v=2"></script>
 </body>
 </html>

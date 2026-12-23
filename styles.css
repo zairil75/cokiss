@@ -59,6 +59,24 @@ h3{font-weight:900;font-size:22px;letter-spacing:-.02em;line-height:1.15}
 .back{z-index:0;justify-content:center;overflow:clip}
 .copy{max-width:640px;display:grid;gap:22px;justify-items:start}
 .flat{display:none}
+
+/* stills of the opening cookies: they drop in at once, then hand over to the 3D ones (same places as L.hero in motion.js) */
+.stills{position:absolute;inset:0;z-index:1;pointer-events:none;container-type:inline-size}
+.stills img{--r:min(17.2vh,12.5cqw);--r:min(17.2svh,12.5cqw);--y:0;position:absolute;left:61%;top:50vh;top:50svh;width:calc(var(--r)*2.24);height:auto;margin:calc(var(--r)*-1.12) 0 0 calc(var(--r)*-1.12);translate:0 calc(var(--r)*var(--y));opacity:0}
+.stills .s1{--y:-1.988;animation-delay:.24s}
+.stills .s2{animation-delay:.12s}
+.stills .s3{--y:1.988}
+.stills .in{opacity:1;animation-name:land;animation-duration:1.05s;animation-fill-mode:backwards}
+.live .stills{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+@keyframes land{
+  0%{transform:translateY(-100vh);animation-timing-function:cubic-bezier(.33,0,.67,.33)}
+  62%{transform:none;animation-timing-function:cubic-bezier(.33,.67,.67,1)}
+  79%{transform:translateY(-7vh);animation-timing-function:cubic-bezier(.33,0,.67,.5)}
+  100%{transform:none}
+}
+/* the later scenes borrow a flat cookie until the 3D is ready */
+html:not(.ready):not(.no3d) .flat{display:block;grid-area:1/1;align-self:start;position:sticky;top:0;z-index:1;width:100%;height:100vh;height:100svh;object-fit:contain;padding:20vh var(--gut) 20vh 52%;pointer-events:none}
+html:not(.ready):not(.no3d) :is(.break,.share) .flat{padding:30vh 0 32vh}
 .hero{--fill:#fff}
 .bite{--fill:var(--cream);--h:320vh}
 .break{--fill:var(--orange);--h:300vh}
@@ -224,10 +242,19 @@ footer small{grid-column:1/-1;font-size:14px;color:#ecd3bf;margin-top:16px}
   .tools{gap:0}
 }
 
+@media (max-width:860px),(max-aspect-ratio:9/10){
+  .stills img{--r:min(16vh,33cqw);--r:min(16svh,33cqw);left:50%}
+  .stills .s1{--y:0;top:73.5vh;top:73.5svh}
+  .stills .s2{top:107.5vh;top:107.5svh}
+  .stills .s3,.no3d .stills .s2{display:none}
+  html:not(.ready):not(.no3d) :is(.bite,.break) .flat{padding:56svh 0 5svh}
+  html:not(.ready):not(.no3d) .share .flat{padding:32svh 0 34svh}
+}
+
 /* no 3D available: plain pictures, no long scroll */
 .no3d .scene,.calm .scene{--h:100vh}
 .no3d #stage,.no3d .tide,.calm .tide{display:none}
 .no3d .flat{display:block;position:absolute;right:max(4vw,(100vw - 1240px)/2);top:50%;width:min(42vw,56vh);translate:0 -50%;z-index:1}
 .no3d .break .flat,.no3d .share .flat{right:50%;translate:50% -40%}
 @media (max-width:860px),(max-aspect-ratio:9/10){.no3d .flat{top:auto;bottom:4vh;right:50%;translate:50% 0;width:min(64vw,38vh)}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

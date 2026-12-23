@@ -223,12 +223,18 @@
   const kick = (s, at, k = 9) => s > at ? Math.exp(-(s - at) * k) * Math.sin((s - at) * 46) : 0;
   const HOLD = { hero: 0, bite: 1.75, break: 1.85, share: 1.45, dip: 1.2 };
   let sm = scrollY, t0 = 0;
+  // the still cookies drop in while this file loads; the 3D ones take over once they have landed, or as soon as someone scrolls
+  const stills = [...document.querySelectorAll('.stills img')], fell = stills.length > 0 && stills.every(i => i.classList.contains('in'));
+  let held = fell && scrollY < 4;
+  if (held) Promise.allSettled(stills.flatMap(i => i.getAnimations()).map(a => a.finished)).then(() => { held = false; });
 
   function frame(ms) {
     requestAnimationFrame(frame);
     const y = scrollY; sm += (y - sm) * (calm ? 1 : .14); if (Math.abs(y - sm) < .3) sm = y;
     const end = scenes.dip.top + scenes.dip.el.offsetHeight; const live = y < end - 4;
     canvas.style.visibility = live ? '' : 'hidden'; if (!live) return;
+    if (y >= 4) held = false;
+    if (!held && !root.classList.contains('live')) { root.classList.add('live'); t0 = 0; }
     if (!t0) t0 = ms; const time = calm ? 9 : (ms - t0) / 1000;
     // s: screens scrolled since a scene reached the top. off: how far its panel is from its pinned spot
     const at = k => calm ? (Math.abs(y - scenes[k].top) < vh * .5 ? HOLD[k] : 99) : (sm - scenes[k].top) / vh;
@@ -237,10 +243,10 @@
     let shake = 0;
 
     // hero into bite
-    { const s = calm ? (y < scenes.bite.top - vh * .5 ? 0 : 1) : clamp(sm / Math.max(1, scenes.bite.top)), b = calm ? HOLD.bite : at('bite'); gA.visible = calm ? y < scenes.break.top - vh * .5 : b < len('bite') + 1.3;
+    { const s = calm ? (y < scenes.bite.top - vh * .5 ? 0 : 1) : clamp(sm / Math.max(1, scenes.bite.top)), b = calm ? HOLD.bite : at('bite'); gA.visible = !held && (calm ? y < scenes.break.top - vh * .5 : b < len('bite') + 1.3);
       if (gA.visible) {
-        const intro = i => { const t = clamp((time - .12 * i) / 1.05); return calm ? 0 : (1 - (t < .62 ? (t / .62) ** 2 : 1 - .11 * Math.sin((t - .62) / .38 * Math.PI) * (1 - (t - .62) / .38))) * 10; };
-        const hy = y / vh * 10, bob = i => Math.sin(time * 1.1 + i * 2) * .07, [H0, H1, H2] = L.hero, m = ease(span(s, .12, .92)), q = Math.max(0, b - len('bite'));
+        const intro = i => { const t = clamp((time - .12 * i) / 1.05); return calm || fell ? 0 : (1 - (t < .62 ? (t / .62) ** 2 : 1 - .11 * Math.sin((t - .62) / .38 * Math.PI) * (1 - (t - .62) / .38))) * 10; };
+        const hy = y / vh * 10, bob = i => Math.sin(time * 1.1 + i * 2) * .07 * clamp(time / 1.5), [H0, H1, H2] = L.hero, m = ease(span(s, .12, .92)), q = Math.max(0, b - len('bite'));
         const f0 = span(s, .1, .85); // the first one lets go and falls past the headline
         pose(h0, H0[0] - f0 * W * .3, H0[1] + bob(0) + intro(2) + (slim ? hy * (1 - f0) : 0) - f0 * f0 * 13, f0 * 4, -.62 + f0 * 5, .42 + f0 * 2, .3 - f0 * 4, L.r); h0.visible = f0 < 1;
         const eat = calm ? 2 * s : span(b, .42, .5) + span(b, .95, 1.03) + span(b, 1.5, 1.58), jolt = kick(b, .44) + kick(b, .97) + kick(b, 1.52);
