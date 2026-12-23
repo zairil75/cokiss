@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>COKISS cookies</title>
+<meta name="claude:search" content="Website for COKISS, a student-run chocolate chip cookie business at UUM Sintok. Scroll to watch 3D cookies get bitten, smash on a counter, spread out and dunk into a glass of milk, then pick packs and send the order on WhatsApp. White, orange and chocolate brown with heavy black type. Cookie shop landing page, online menu, order page.">
+<meta name="description" content="Chocolate chip cookie packs for UUM students, from RM1.50. Pick a Bite, Break or Share pack and order on WhatsApp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/cookie-1.webp" type="image/webp">
+<link rel="preload" href="assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#packs">Skip to the packs</a>
+
+<header id="nav" data-tone="dark">
+  <a class="logo" href="#top" aria-label="COKISS, back to top"><img src="assets/logo.webp" width="900" height="563" alt="COKISS"></a>
+  <nav id="menu" aria-label="Main">
+    <a href="#packs">Packs</a>
+    <a href="#how">How to order</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#faq">Questions</a>
+  </nav>
+  <div class="tools">
+    <a class="ic" href="https://www.instagram.com/cokiss_uum" aria-label="COKISS on Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r=".6" class="f"/></svg></a>
+    <a class="ic" href="https://www.tiktok.com/@cokiss_uum" aria-label="COKISS on TikTok"><svg viewBox="0 0 24 24"><path d="M13.5 3v12.2a3.8 3.8 0 1 1-3.8-3.8M13.5 3c.4 3 2.4 4.9 5.5 5.1"/></svg></a>
+    <a class="ic bag" href="#order" aria-label="Your order"><svg viewBox="0 0 24 24"><path d="M12.6 2.9a9.2 9.2 0 1 0 8.5 8.9 2.7 2.7 0 0 1-3.4-2.3 2.8 2.8 0 0 1-3.3-3 2.7 2.7 0 0 1-1.8-3.6Z"/><circle cx="9" cy="10" r=".9" class="f"/><circle cx="13" cy="15" r=".9" class="f"/><circle cx="8.4" cy="15.2" r=".9" class="f"/></svg><b id="count" hidden>0</b></a>
+    <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+  </div>
+</header>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<main id="top">
+
+<section class="scene hero" data-scene="hero" data-tone="dark">
+  <div class="bg"></div>
+  <div class="front wrap">
+    <div class="copy">
+      <h1>Life is sweeter with a cookie in hand.</h1>
+      <p class="lead">Chocolate chip packs for UUM students, from RM1.50.</p>
+      <p class="btns"><a class="btn solid" href="#order">Order now</a><a class="btn line" href="#packs">See the packs</a></p>
+    </div>
+    <aside class="note">
+      <svg viewBox="0 0 74 30" aria-hidden="true"><path d="M72 25C66 8 55 5 50 14c-4 7 3 12 7 6 5-9-9-17-20-10C27 16 14 20 4 18M13 7 4 18l13 6"/></svg>
+      <h2>Choc chip</h2>
+      <p>The one cookie we sell. Every pack is checked, sealed and stickered by students.</p>
+    </aside>
+  </div>
+  <img class="flat" src="assets/cookie-1.webp" alt="">
+</section>
+
+<section class="scene bite" data-scene="bite" data-tone="dark">
+  <div class="bg"></div>
+  <div class="front wrap">
+    <div class="copy">
+      <h2 class="word" id="wBite" aria-label="Bite"><span aria-hidden="true">BITE</span><i></i><i></i><i></i></h2>
+      <p class="fact"><b>2 cookies</b><b>RM1.50</b></p>
+      <p class="lead">A small, cheap treat for one. Fits in your bag before the next lecture.</p>
+      <p class="btns"><button class="btn solid" type="button" data-add="bite">Add a Bite pack</button></p>
+    </div>
+  </div>
+  <img class="flat" src="assets/cookie-2.webp" alt="">
+</section>
+
+<section class="scene break" data-scene="break" data-tone="dark">
+  <div class="bg"><div class="counter"><i></i></div></div>
+  <div class="back"><h2 class="word" id="wBreak" aria-label="Break"><span aria-hidden="true"><s>B</s><s>R</s><s>E</s><s>A</s><s>K</s></span></h2></div>
+  <div class="front wrap">
+    <div class="copy">
+      <p class="fact"><b>3 cookies</b><b>RM2.00</b></p>
+      <p class="lead">For the study break between lectures. Crumbs are part of it.</p>
+      <p class="btns"><button class="btn solid" type="button" data-add="break">Add a Break pack</button></p>
+    </div>
+  </div>
+  <img class="flat" src="assets/cookie-3.webp" alt="">
+</section>
+
+<section class="scene share" data-scene="share" data-tone="light">
+  <div class="bg"></div>
+  <div class="back"><h2 class="word" id="wShare" aria-label="Share"><span aria-hidden="true"><s>S</s><s>H</s><s>A</s><s>R</s><s>E</s></span></h2></div>
+  <div class="front wrap">
+    <div class="copy">
+      <p class="fact"><b>5 cookies</b><b>RM2.50</b></p>
+      <p class="lead">For a friend, a small group or a club. At RM0.50 a cookie, it’s our best value.</p>
+      <p class="btns"><button class="btn solid" type="button" data-add="share">Add a Share pack</button></p>
+    </div>
+  </div>
+  <img class="flat" src="assets/cookie-4.webp" alt="">
+</section>
+
+<section class="scene dip" data-scene="dip" data-tone="light">
+  <div class="bg"></div>
+  <div class="front wrap">
+    <div class="copy">
+      <h2 class="steps" id="steps"><span>Dip it.</span><span>Hold it.</span><span>Eat it fast.</span></h2>
+      <p class="lead">Milk not included.</p>
+    </div>
+  </div>
+  <div class="tide" id="tide" aria-hidden="true"><svg viewBox="0 0 2880 160" preserveAspectRatio="none"><path d="M0 160V70C180 10 330 10 480 62s320 60 480 4 320-70 480 4 300 58 480-6 320-52 480 2 300 60 480 4v90Z"/></svg><div></div></div>
+</section>
+
+<div class="page">
+
+<section id="packs" class="wrap packs">
+  <h2 class="big">Pick your packs.</h2>
+  <div class="grid" id="grid"></div>
+  <div class="exam">
+    <div><h3>Exam Survival Pack</h3><p>1 Break and 1 Share, 8 cookies with a note. For examination weeks.</p></div>
+    <strong>RM4.50</strong>
+    <div class="step" data-id="exam"></div>
+  </div>
+
+  <form id="order" class="order" autocomplete="off">
+    <div class="sum"><h3>Your order</h3><ul id="lines"></ul></div>
+    <label for="place">Where should we meet you?
+      <select id="place">
+        <option value="">Choose a place</option>
+        <option>INASIS college foyer or lobby</option>
+        <option>School of Government foyer</option>
+        <option>School of Business Management foyer</option>
+        <option>School of Computing foyer</option>
+        <option>Sultanah Bahiyah Library entrance</option>
+      </select>
+    </label>
+    <div class="pay"><output id="total" for="place">RM0.00</output>
+      <a class="btn solid" id="send" href="https://wa.me/601121558256">Ask us on WhatsApp</a></div>
+  </form>
+</section>
+
+<section id="how" class="how">
+  <div class="wrap">
+    <h2 class="big">How an order works.</h2>
+    <ol class="flow">
+      <li><img src="assets/cookie-1.webp" alt="" width="704" height="704" loading="lazy"><h3>Message us</h3><p>On WhatsApp, Instagram or TikTok, any day from 8.00&nbsp;a.m. to 10.00&nbsp;p.m.</p></li>
+      <li><img class="m1" src="assets/cookie-2.webp" alt="" width="704" height="704" loading="lazy"><h3>Pick your packs</h3><p>Tell us which ones, how many, and where you want them.</p></li>
+      <li><img class="m2" src="assets/cookie-3.webp" alt="" width="704" height="704" loading="lazy"><h3>We confirm</h3><p>You get the total, any delivery fee and a time in the chat.</p></li>
+      <li><img class="m3" src="assets/cookie-4.webp" alt="" width="704" height="704" loading="lazy"><h3>Pay and eat</h3><p>DuitNow QR, <span class="nb">e-wallet</span>, bank transfer, or cash when you collect.</p></li>
+    </ol>
+    <div class="zones">
+      <h3>Where we meet you on campus</h3>
+      <dl>
+        <div><dt>INASIS colleges</dt><dd>Delivered to the foyer or lobby of every residential college at UUM Sintok.</dd></div>
+        <div><dt>School foyers</dt><dd>Government, Business Management and Computing, between lecture slots.</dd></div>
+        <div><dt>Library entrance</dt><dd>Sultanah Bahiyah Library, by appointment.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="gallery" class="wrap gallery">
+  <h2 class="big">Fresh off the packing table.</h2>
+  <figure class="tall"><img src="assets/table.webp" alt="Rows of sealed COKISS cookie packs with logo stickers laid out on a table" width="1086" height="1448" loading="lazy"></figure>
+  <div class="posts">
+    <a href="https://www.instagram.com/cokiss_uum"><img src="assets/post-1.webp" alt="Instagram post: Checked, sealed and ready for class" width="720" height="800" loading="lazy"></a>
+    <a href="https://www.instagram.com/cokiss_uum"><img src="assets/post-2.webp" alt="Instagram post: Small bite, big mood boost" width="720" height="800" loading="lazy"></a>
+    <a href="https://www.instagram.com/cokiss_uum"><img src="assets/post-3.webp" alt="Instagram post: Study tip, take a 5-minute reset" width="720" height="800" loading="lazy"></a>
+    <a href="https://www.instagram.com/cokiss_uum"><img src="assets/post-4.webp" alt="Instagram post: Assignments hit better together" width="720" height="800" loading="lazy"></a>
+  </div>
+  <p class="btns"><a class="btn solid" href="https://www.instagram.com/cokiss_uum">Instagram @cokiss_uum</a><a class="btn line" href="https://www.tiktok.com/@cokiss_uum">TikTok @cokiss_uum</a></p>
+</section>
+
+<section id="faq" class="faq">
+  <div class="wrap">
+    <div class="about">
+      <h2 class="big">Ten students, one very good cookie.</h2>
+      <p>COKISS is a student-run snack business set up by Group 9 at Universiti Utara Malaysia in Sintok, Kedah. The idea is simple: an affordable snack that’s easy to order between classes or while you study.</p>
+    </div>
+    <div class="qa">
+      <details open><summary>Do you bake the cookies?</summary><p>No, and we’d rather tell you. We buy ready-made chocolate chip cookies in bulk from selected Shopee sellers, check their condition and expiry date, divide them into packs, then seal and sticker each one.</p></details>
+      <details><summary>How fast do you reply?</summary><p>We aim for 15 minutes between 8.00&nbsp;a.m. and 10.00&nbsp;p.m.</p></details>
+      <details><summary>Can I order for a club or an event?</summary><p>Yes. Message us with the number of cookies and the date, and we’ll check our stock.</p></details>
+      <details><summary>What’s in each pack?</summary><p>Chocolate chip cookies in a sealed bag with our logo sticker: 2 in a Bite, 3 in a Break and 5 in a Share.</p></details>
+      <details><summary>I have a different question.</summary><p>Send it on <a href="https://wa.me/601121558256">WhatsApp</a> or <a href="https://www.instagram.com/cokiss_uum">Instagram</a> and one of us will answer.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <svg class="drip" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v38c-40 0-46 58-84 58s-40-44-82-44-50 22-88 22-38-34-76-34-34 84-74 84-36-76-78-76-46 34-86 34-44-40-84-40-34 66-74 66-38-60-80-60-46 28-86 28-40-36-80-36-34 88-76 88-38-82-78-82-46 36-86 36-42-32-80-32-36 50-76 50S38 40 0 40Z"/></svg>
+  <div class="wrap">
+    <img src="assets/logo.webp" alt="COKISS" width="900" height="563" loading="lazy">
+    <div class="call">
+      <p>Hungry now?</p>
+      <a class="tel" href="https://wa.me/601121558256">+60 11-2155 8256</a>
+      <p class="btns"><a class="btn solid" href="https://wa.me/601121558256">Chat on WhatsApp</a></p>
+    </div>
+    <ul>
+      <li><a href="https://www.instagram.com/cokiss_uum">Instagram</a></li>
+      <li><a href="https://www.tiktok.com/@cokiss_uum">TikTok</a></li>
+      <li><a href="#packs">Packs</a></li>
+      <li><a href="#how">How to order</a></li>
+      <li><a href="#faq">Questions</a></li>
+    </ul>
+    <small>© 2026 COKISS, UUM Sintok, Kedah</small>
+  </div>
+</footer>
+</div>
+</main>
+
+<script src="assets/three.min.js"></script>
+<script src="assets/cookies.js"></script>
+<script src="order.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>
