@@ -168,6 +168,7 @@ h1{font-size:clamp(42px,4.85vw,72px);max-width:9.4em}
 .order select{font:600 16px/1.2 Montserrat,sans-serif;width:100%;height:56px;border-radius:16px;border:0;background:#fff;color:var(--ink);padding:0 16px}
 .pay{display:grid;gap:12px;justify-items:end}
 .pay output{font-weight:900;font-size:clamp(34px,4vw,56px);line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.fee{font-size:15px;font-weight:600;line-height:1.4;color:#ecd3bf;max-width:270px;text-align:right}
 
 .how{background:var(--orange);padding-block:clamp(56px,7vw,110px)}
 .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,2.6vw,40px);margin-top:clamp(28px,3.4vw,52px)}
@@ -177,6 +178,7 @@ h1{font-size:clamp(42px,4.85vw,72px);max-width:9.4em}
 .flow .m3{mask:radial-gradient(circle at 78% 20%,#0000 66%,#000 66.5%),radial-gradient(circle at 90% 78%,#0000 40%,#000 40.6%);mask-composite:intersect}
 .flow p{margin-top:8px}
 .zones{margin-top:clamp(40px,5vw,76px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:20px clamp(20px,2.6vw,40px);border-top:3px solid var(--ink);padding-top:28px}
+.zones h3+p{margin-top:12px;font-weight:600}
 .zones dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,2.6vw,40px)}
 .zones dt{font-weight:900;font-size:19px;letter-spacing:-.02em;margin-bottom:6px}
 
@@ -243,6 +245,7 @@ footer small{grid-column:1/-1;font-size:14px;color:#ecd3bf;margin-top:16px}
   .exam>div:first-child{grid-column:1/-1}
   .order{grid-template-columns:minmax(0,1fr)}
   .pay{justify-items:stretch}
+  .fee{text-align:left;max-width:none}
   .flow{grid-template-columns:1fr 1fr}
   .flow img{width:min(100%,130px)}
   .zones,.zones dl,.gallery,.faq .wrap,footer .wrap{grid-template-columns:minmax(0,1fr)}

@@ -1,6 +1,7 @@
-// Packs, prices and the WhatsApp order. Edit prices or the phone number here.
+// Packs, prices, delivery fee and the WhatsApp order. Edit prices, the fee or the phone number here.
 {
   const PHONE = '601121558256';
+  const FEE = 1, FREE_FROM = 3;   // delivery is RM1.00, or free from 3 packs
   const PACKS = [
     { id: 'bite',  name: 'Bite',  price: 1.5, text: '2 cookies in a sealed bag. A small, cheap treat for one.', img: 'pack-bite.webp',  alt: 'A hand holding a COKISS Bite pack with 2 chocolate chip cookies' },
     { id: 'break', name: 'Break', price: 2,   text: '3 cookies in a sealed bag. A study break between lectures.', img: 'pack-break.webp', alt: 'Hands holding a COKISS Break pack with 3 chocolate chip cookies' },
@@ -39,12 +40,16 @@
       ? picked.map(p => `<li><span>${qty[p.id]} × ${p.name}</span><span>${rm(p.price * qty[p.id])}</span></li>`).join('')
       : '<li class="none">Nothing here yet. Add a pack above.</li>';
     $('total').textContent = rm(total);
+    const short = FREE_FROM - count;
+    $('fee').textContent = !count ? `Delivery is ${rm(FEE)} for 1 or 2 packs and free for 3 or more.`
+      : short > 0 ? `Plus ${rm(FEE)} if we deliver. Add ${short} more ${short > 1 ? 'packs' : 'pack'} for free delivery.`
+      : 'Delivery is free for this order.';
     $('count').textContent = count;
     $('count').hidden = !count;
     document.querySelector('.bag').setAttribute('aria-label', count ? `Your order, ${count} packs` : 'Your order');
     const place = $('place').value;
     const msg = picked.length
-      ? `Hi COKISS! I'd like to order:\n${picked.map(p => `- ${qty[p.id]} x ${p.name} (${rm(p.price * qty[p.id])})`).join('\n')}\nTotal: ${rm(total)}${place ? `\nMeet me at: ${place}` : ''}`
+      ? `Hi COKISS! I'd like to order:\n${picked.map(p => `- ${qty[p.id]} x ${p.name} (${rm(p.price * qty[p.id])})`).join('\n')}\nTotal: ${rm(total)} ${short > 0 ? `(plus ${rm(FEE)} if delivered)` : '(free delivery)'}${place ? `\nMeet me at: ${place}` : ''}`
       : 'Hi COKISS! I have a question about your cookies.';
     $('send').href = `https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`;
     $('send').textContent = picked.length ? 'Send on WhatsApp' : 'Ask us on WhatsApp';

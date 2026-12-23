@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/cookie-1.webp?v=3" type="image/webp">
 <link rel="preload" href="assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <a class="skip" href="#packs">Skip to the packs</a>
@@ -140,6 +140,7 @@
       </select>
     </label>
     <div class="pay"><output id="total" for="place">RM0.00</output>
+      <p id="fee" class="fee" aria-live="polite"></p>
       <a class="btn solid" id="send" href="https://wa.me/601121558256">Ask us on WhatsApp</a></div>
   </form>
 </section>
@@ -154,7 +155,7 @@
       <li><img class="m3" src="assets/cookie-4.webp?v=3" alt="" width="704" height="704" loading="lazy"><h3>Pay and eat</h3><p>DuitNow QR, <span class="nb">e-wallet</span>, bank transfer, or cash when you collect.</p></li>
     </ol>
     <div class="zones">
-      <h3>Where we meet you on campus</h3>
+      <div><h3>Where we meet you on campus</h3><p>Delivery within UUM is free for 3 packs or more, and RM1.00 for 1 or 2 packs.</p></div>
       <dl>
         <div><dt>INASIS colleges</dt><dd>Delivered to the foyer or lobby of every residential college at UUM Sintok.</dd></div>
         <div><dt>School foyers</dt><dd>Government, Business Management and Computing, between lecture slots.</dd></div>
@@ -215,7 +216,7 @@
 </main>
 
 <script src="doodles.js?v=3"></script>
-<script src="order.js"></script>
+<script src="order.js?v=4"></script>
 <script src="assets/three.min.js"></script>
 <script src="assets/cookies.js?v=3"></script>
 <script src="motion.js?v=3"></script>
